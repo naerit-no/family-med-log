@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="tr">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><meta name="family-offline-v2" content="true" /><title>Offline</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font: 17px system-ui;
+    }
+    body {
+      margin: 10vh auto;
+      max-width: 380px;
+      padding: 20px;
+    }
+    input,
+    button {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 50px;
+      margin: 8px 0;
+      padding: 12px;
+      border: 1px solid #96a7c9;
+      border-radius: 12px;
+      font: inherit;
+    }
+    button {
+      color: white;
+      background: #305ae5;
+    }
+    button[disabled] {
+      opacity: 0.55;
+    }
+    p {
+      line-height: 1.5;
+    }
+  </style>
+  <h2></h2>
+  <p></p>
+  <input maxlength="90" aria-label="Medicine" /><input
+    maxlength="30"
+    aria-label="Name"
+  /><button id="save"></button
+  ><button id="retry"></button>
+  <script>
+    const lang = localStorage.getItem("aile-lang"),
+      k = lang && lang !== "system" ? lang : navigator.language;
+    const words = /^tr/.test(k)
+      ? [
+          "Çevrimdışısın",
+          "Bu taslak yalnızca cihazda kalır. Bağlantı gelince kişi ve saati kontrol edip kaydet.",
+          "İlaç adı",
+          "Kişi notu",
+          "Taslak kaydet",
+          "Bağlan",
+          "Taslak var. Henüz kaydedilmedi.",
+          "Taslak saklanamadı.",
+        ]
+      : /^(nb|no|nn)/.test(k)
+        ? [
+            "Frakoblet",
+            "Kun et lokalt utkast. Kontroller person og tid og lagre når du er på nett.",
+            "Medisin",
+            "Navn",
+            "Lagre utkast",
+            "Prøv igjen",
+            "Utkast finnes. Ikke registrert.",
+            "Kunne ikke lagre.",
+          ]
+        : [
+            "Offline",
+            "Device draft only. Review the person and time and save once online.",
+            "Medicine",
+            "Name note",
+            "Save draft",
+            "Reconnect",
+            "Draft exists. Not logged yet.",
+            "Could not store draft.",
+          ];
+    const [med, person] = document.querySelectorAll("input"),
+      [save, retry] = document.querySelectorAll("button");
+    document.querySelector("h2").textContent = words[0];
+    document.querySelector("p").textContent = words[1];
+    med.placeholder = words[2];
+    person.placeholder = words[3];
+    save.textContent = words[4];
+    retry.textContent = words[5];
+    function lock() {
+      save.textContent = words[6];
+      save.disabled = med.disabled = person.disabled = true;
+    }
+    if (localStorage.getItem("aile-pending")) lock();
+    save.onclick = () => {
+      if (!med.value.trim()) return med.focus();
+      const d = new Date();
+      try {
+        localStorage.setItem(
+          "aile-pending",
+          JSON.stringify({
+            draft: { med: med.value.trim(), note: person.value },
+            manual: new Date(+d - d.getTimezoneOffset() * 60000)
+              .toISOString()
+              .slice(0, 16),
+          }),
+        );
+        lock();
+      } catch {
+        save.textContent = words[7];
+      }
+    };
+    retry.onclick = () => location.reload();
+  </script>
+</html>
